@@ -1,0 +1,12 @@
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+!.env.example
+coverage.out
+coverage.html
+*.pprof
+*.trace
+bin/
+dist/
