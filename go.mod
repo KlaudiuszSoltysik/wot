@@ -1,3 +1,3 @@
-module wot
+module github.com/klaudiuszsoltysik/wot
 
-go 1.27.4 
+go 1.27.4
