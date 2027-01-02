@@ -5,11 +5,18 @@ import (
 	"errors"
 )
 
-const HeaderSize = 12
+const (
+	HeaderSize     = 12
+	MaxPayloadSize = 1<<16 - 1
+)
 
-var ErrShortHeaderBuffer = errors.New("protocol: destination buffer is shorter than header")
-var ErrNonZeroReserved = errors.New("protocol: reserved bytes in header are non-zero")
-var ErrPayloadLengthMismatch = errors.New("protocol: payload length does not match header")
+var (
+	ErrShortHeaderBuffer     = errors.New("protocol: buffer is shorter than header")
+	ErrShortPacketBuffer     = errors.New("protocol: destination buffer is shorter than packet")
+	ErrNonZeroReserved       = errors.New("protocol: reserved bytes in header are non-zero")
+	ErrPayloadLengthMismatch = errors.New("protocol: payload length does not match header")
+	ErrPayloadTooLarge       = errors.New("protocol: payload is too large for header length field")
+)
 
 type Header struct {
 	Version     uint8
@@ -53,6 +60,29 @@ func UnmarshalHeader(src []byte) (Header, error) {
 	}
 
 	return h, nil
+}
+
+type Packet struct {
+	Header  Header
+	Payload []byte
+}
+
+func (p Packet) MarshalTo(dst []byte) error {
+	if len(p.Payload) > MaxPayloadSize {
+		return ErrPayloadTooLarge
+	}
+	if len(dst) < HeaderSize+len(p.Payload) {
+		return ErrShortPacketBuffer
+	}
+
+	header := p.Header
+	header.PayloadLen = uint16(len(p.Payload))
+	if err := header.MarshalTo(dst); err != nil {
+		return err
+	}
+	copy(dst[HeaderSize:], p.Payload)
+	
+	return nil
 }
 
 func UnmarshalPacket(src []byte) (Header, []byte, error) {
